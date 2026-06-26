@@ -867,26 +867,26 @@ static char const *map_combining[] = {
 	// bar below
 };
 
-bool match_single(char const *arg)
+bool match_single(char const *arg, bool print)
 {
 	int const single_len = sizeof(map) / sizeof(map[0]);
 	for (int i = 0; i < single_len; i += 2) {
 		if (strcmp(map[i], arg) == 0) {
-			printf("%s", map[i + 1]);
+			if (print) printf("%s", map[i + 1]);
 			return true;
 		}
 	}
 	return false;
 }
 
-bool match_combining(char const *arg)
+bool match_combining(char const *arg, bool print)
 {
 	int const combining_len = sizeof(map_combining) / sizeof(map_combining[0]);
 	for (int i = 0; i < combining_len; i += 2) {
 		char const *pre = map_combining[i];
 		int const len_pre = strlen(pre);
 		if (strncmp(pre, arg, len_pre) == 0) {
-			printf("%s%s", arg + len_pre, map_combining[i + 1]);
+			if (print) printf("%s%s", arg + len_pre, map_combining[i + 1]);
 			return true;
 		}
 	}
@@ -898,14 +898,32 @@ int main(int argc, char const *argv[])
 {
 	if (argc < 2) return -1;
 
-	if (match_single(argv[1]) || match_combining(argv[1])) {
-		// if stdout isn't a terminal, assume we are being piped
-		// into something clipboard-like, and we don't want a newline.
-		if (isatty(fileno(stdout))) {
-			printf("\n");
+	// pass 1: identify when to drop trailing space
+	int to_print = 0;
+	for (int i = 1; i < argc; ++i) {
+		if (match_single(argv[i], false) || match_combining(argv[i], false)) {
+			++to_print;
 		}
-		return 0;
 	}
 
-	return -1;
+	// pass 2: actually print
+	int printed = 0;
+	for (int i = 1; i < argc; ++i) {
+		if (match_single(argv[i], true) || match_combining(argv[i], true)) {
+			++printed;
+			if (printed < to_print) {
+				printf(" ");
+			}
+		}
+	}
+
+	// only print newline to terminal - if stdout is clipboard or similar,
+	// we probably don't want it
+	if (printed > 0 && isatty(fileno(stdout))) {
+		printf("\n");
+	}
+
+	// nonzero error = # of args that weren't parseable
+	int const bad = (int)argc - 1 - printed;
+	return bad;
 }
