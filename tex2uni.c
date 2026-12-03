@@ -764,6 +764,8 @@ static char const *map[] = {
 	"ᶻ",
 	"\\mp",
 	"∓",
+	"\\pm",
+	"±",
 	"\\dotplus",
 	"∔",
 	"\\bullet",
